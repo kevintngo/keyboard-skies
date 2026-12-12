@@ -6,6 +6,10 @@ A rabbit courier races over 15 floating keyboards. Collect winged sparks to buil
 
 ![A rabbit courier overlooking the first forest course](docs/social.jpg)
 
+## License
+
+The original Keyboard Skies source code, shaders and build scripts are available under the [MIT License](LICENSE). Artwork, branding, 3D models, textures, fonts and audio are outside the scope of this license. See [asset credits](Sources.md) and [third-party licenses](licenses/) for their respective terms.
+
 ## Controls
 
 | Action | Keyboard | Touch |

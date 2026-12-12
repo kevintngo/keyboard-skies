@@ -73,14 +73,17 @@ async function build() {
     legalComments: 'none',
   }).outputFiles[0].text
   const license = [
-    'Three-license.txt',
-    'fraunces-license.txt',
-    'dm-sans-license.txt',
-    'fflate-license.txt',
-    'Sources.md',
-  ]
-    .map(read)
-    .join('\n')
+    'Keyboard Skies source code, shaders and build scripts',
+    read('LICENSE'),
+    'Artwork, branding, 3D models, textures, fonts and audio are outside the scope of the game source license.',
+    read('Sources.md'),
+    'Third-party licenses',
+    ...fs
+      .readdirSync('licenses')
+      .filter((file) => file.endsWith('.txt'))
+      .sort()
+      .map((file) => read('licenses/' + file)),
+  ].join('\n\n')
   const html = read('src/shell.html')
   const notices = asset('credits.txt', license)
   const game = (assets) =>
