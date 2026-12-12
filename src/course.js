@@ -1,4 +1,3 @@
-// One unit is the distance from the middle of one key to the next.
 export const names = [
   'Pistachio pines',
   'Cocoa crossing',
@@ -42,7 +41,7 @@ for (let i = 0; i < names.length; i++) {
   const l = stageSize[i],
     offset = starts[i],
     w = Math.floor(i / 5)
-  // Each stage has safe run-in and run-out space. A row may consist of multiple islands.
+
   for (let k = i === 0 ? -5 : 0; k < l; k++) {
     const s = k + offset,
       t = k / l,
@@ -174,7 +173,7 @@ for (let i = 0; i < names.length; i++) {
     }
   }
 }
-// Praline blocks, rolling peppermints, sliding bars and bonbons that drop out of the sky.
+
 const wall = (i, k, x, n, h = 1.8) => add('wall', i, k, x, { n, h })
 const roll = (i, k, x, range, pace) => add('roll', i, k, x, { range, pace })
 const slide = (i, k, range, pace) => add('slide', i, k, 0, { range, pace, n: 3, h: 1.8 })
@@ -261,7 +260,7 @@ for (let i = 5; i <= 14; i++) {
       break
   }
 }
-// The guardian calls down strikes on the marked sections of a row.
+
 for (const [i, strikes] of [
   [
     4,
@@ -326,7 +325,7 @@ export function at(x, s) {
   for (const key of row.keys) if (Math.abs(key.x - x) <= key.width * 0.5) return key
   return null
 }
-// A landing deck beyond the last arch keeps the finish line walkable at every speed.
+
 for (let i = 0; i < 6; i++) {
   const s = starts.at(-1) + i
   terrain[s] = {
@@ -337,8 +336,7 @@ for (let i = 0; i < 6; i++) {
   }
 }
 
-// A takeoff and a landing belong to a whole gap, including double-width gaps.
-export const gaps = []
+const gaps = []
 for (const row of terrain) {
   if (!row.skip || terrain[row.s - 1].skip) continue
   let end = row.s + 1

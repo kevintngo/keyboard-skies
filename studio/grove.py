@@ -1,4 +1,3 @@
-"""Sprays of needles and hand-shaped leaves growing along forked branches."""
 random.seed(6824)
 up=V((0,1,0))
 X=V((1,0,0))
@@ -38,7 +37,7 @@ def fir(snow):
     color=random.choice(['184e36','1e6235','277345','1f623b','35833e','256637'] if d<.76 else ['408446','65a43e','47843c','3b7a36'])
     blade(color,start,tip,(cross-side*s)*w,up*.028)
     if not snow:
-     # Ragged hanging sprays break up the stepped profile of the conifer.
+
      for k in range(3):
       pt=start.lerp(tip,.22+k*.28)
       needle=pt+side*(.066-.04*d)+cross*s*.023-up*random.uniform(.032,.093)*(1.12-d)
@@ -85,7 +84,6 @@ def broadleaf(autumn):
  scatter()
 broadleaf(False);broadleaf(True)
 
-# A gnarled, windswept foreground tree. Reduce leaf size toward the ends of the twigs.
 def maple():
  global foliage
  group('Maple',display=(57,0,0))
@@ -98,7 +96,7 @@ def maple():
   wood(v,[w,w*.92,w*.72,w*.44,w*.167],6)
   return v
  def crown(base,angle,scale):
-  # Soft tiered fans of leaves lit in groups, with darker paint below each spray.
+
   for i in range(9):
    a=angle+(i%2-.5)*(.164+.23*i)
    d=horizontal(a)

@@ -1,4 +1,3 @@
-"""Modular six-unit bays, brass pipework and the typewriter and concert keyboards."""
 group('Round',display=(82,.65,0))
 lathe((0,0,0),[(-.589,.299),(-.467,.37),(-.25,.384),(-.149,.433),(-.07,.448),(-.042,.44),(-.013,.424),(.012,.406),(.02,.385),(.021,.377),(.017,.364),(.005,.344),(-.01,.21),(-.014,.06)],cream,32,ao=0)
 group('Ivory',display=(84,.65,0))

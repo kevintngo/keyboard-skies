@@ -1,5 +1,5 @@
 import * as T from 'three'
-// Turbulent shells expose an incandescent core, then cool from the outside in.
+
 export function fireballs(scene) {
   const spheres = [],
     shape = new T.IcosahedronGeometry(1, 5)

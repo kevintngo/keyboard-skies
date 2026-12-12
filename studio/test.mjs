@@ -1,4 +1,3 @@
-// Run a series of deterministic input traces against the same collision code as the browser.
 import assert from 'node:assert/strict'
 import { game, initial, maximum, gain } from '../src/simulation.js'
 import { starts, stageSize, terrain, symbols } from '../src/course.js'
@@ -112,7 +111,7 @@ sim.reset(0)
 sim.advance(0.5, { ...idle, up: true })
 assert(sim.rival().s > 0)
 console.log('All course and progression checks passed')
-// A key stays solid even if the player waits on it for several seconds.
+
 const sandbox = game(initial())
 for (const i of [7, 13]) {
   sandbox.reset(i)
@@ -123,8 +122,7 @@ for (const i of [7, 13]) {
   assert(sandbox.p.ground && !sandbox.p.loss)
   assert.equal(sandbox.p.s, starts[i] + 27)
 }
-// A slightly late jump still clears the first gap, while an unassisted fall
-// keeps its camera target centred on the row that was actually missed.
+
 const run = { ...idle, up: true }
 sandbox.reset(1)
 sandbox.p.s = starts[1] + 18.9
@@ -141,3 +139,31 @@ assert.equal(sandbox.p.crash.targetS, starts[1] + 20)
 sandbox.advance(2, idle)
 assert(sandbox.p.fresh && !sandbox.p.crash)
 console.log('Stable key, late jump and drop camera checks passed')
+
+import { fracture } from '../src/fracture.js'
+import { hazards } from '../src/course.js'
+let impacts = 0
+for (const h of hazards.filter((h) => h.type === 'strike')) {
+  const keys = terrain[h.s].keys
+  const before = JSON.stringify(keys)
+  const pieces = []
+  const emit = (name, ...args) => {
+    assert(args.every(Number.isFinite))
+    pieces.push(name)
+    return pieces.length - 1
+  }
+  const setter = { setXYZ() {}, setXYZW() {} }
+  const attrs = { code: setter, walls: setter, glaze: setter }
+  const hit = { x: h.cx, time: 1 }
+  for (let k of keys) {
+    const project = (t) => fracture(emit, attrs, k, h.s, hit, t, { r: 1, g: 1, b: 1 }, h.i === 4)
+    assert.equal(project(0.9), 0)
+    assert.equal(project(1.13), Math.abs(k.x - h.cx) <= 1 ? 1 : 0)
+    assert.equal(project(2), 0)
+  }
+  assert(pieces.includes('Chip') && pieces.filter((x) => x === 'Fragment').length >= 3)
+  assert.equal(JSON.stringify(keys), before)
+  impacts++
+}
+assert.equal(impacts, 19)
+console.log('All 19 boss strikes split and release the targeted keys without modifying course data')

@@ -1,8 +1,6 @@
-"""Tall spherical double-shot profile. Measurements are fractions of the key pitch."""
 group('Cap',display=(1.3,.82,0))
 v=[]
-# Cross section from the return on the underside of the skirt to the dished surface.
-# Subdivide the straight runs as well as the four corners for the curved upper lip.
+
 rings=[(-.588,.409,.043),(-.609,.421,.047),(-.613,.457,.053),(-.606,.466,.057),
  (-.581,.469,.061),(-.518,.465,.068),(-.362,.448,.078),(-.181,.409,.091),
  (-.060,.369,.102),(-.023,.355,.105),(-.005,.343,.107),
@@ -16,7 +14,7 @@ for y,a,r in rings:
    t=j*pi/8;points.append(rot(a-r+r*cos(t),a-r+r*sin(t)))
   for j in range(1,6):points.append(rot((a-r)*(1-j/3),a))
   for x,z in points:
-   # Elevation along both axes produces the scooped lip and the saddle at the corners.
+
    q=max(0,min(1,1+y/.261))
    v.append((x,y+q*(.384*x*x+.277*z*z-.012),z))
 stitch(v,40,cream,(0,0,0),0,0,(0,0,0))

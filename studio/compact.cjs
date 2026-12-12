@@ -1,5 +1,3 @@
-// Build a second draw set for phones. Preserve the pivots, custom normal stream,
-// sculpted key profile and animated face, even for small screens.
 module.exports = async function compact(raw) {
   const { MeshoptSimplifier: simplify } = await import('meshoptimizer')
   await simplify.ready

@@ -1,4 +1,3 @@
-// The two thumbs own independent pointer captures, even as they leave the controls.
 export function touchControls(ready, activate, jump) {
   const byId = (id) => document.getElementById(id)
   const pad = byId('pad'),
@@ -28,7 +27,7 @@ export function touchControls(ready, activate, jump) {
     const length = Math.hypot(dx, dy),
       scale = Math.max(1, length)
     thumb.style.transform = 'translate3d(' + (dx * r) / scale + 'px,' + (-dy * r) / scale + 'px,0)'
-    // The dead band holds the centre steady and a small cone locks straight ahead.
+
     const strength = Math.min(1, Math.max(0, (length - 0.13) / 0.82))
     const u = dx / Math.max(0.001, length),
       v = dy / Math.max(0.001, length)

@@ -33,13 +33,13 @@ Keyboard Skies is a local single-player game. A blue ghost can replay your faste
 
 ## Display and access
 
-Use a WebGL 2 browser with hardware acceleration. The game respects the initial reduced motion preference. Reduce motion also suppresses the rain streaks, lightning flashes and explosion bursts. Menus support keyboard navigation. Text contrast targets [WCAG 2.2 AA](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) over a changing 3D scene. Play requires timed movement and visual recognition. No formal accessibility certification is implied.
+Use a WebGL 2 browser with hardware acceleration. The game respects the initial reduced motion preference. Reduce motion also suppresses rain streaks, lightning flashes, camera kicks and flying key fragments. The owl and dragon mark their strikes with rings. Dodge sideways or jump above the ring. Struck keycaps spring back into place and ordinary footsteps never break keys. Menus support keyboard navigation. Text contrast targets [WCAG 2.2 AA](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) over a changing 3D scene. Play requires timed movement and visual recognition. No formal accessibility certification is implied.
 
 ## Build
 
 Use Node.js 22 or newer. Install with `npm ci`, run `npm test`, then `npm run build`. The build produces an offline `index.html` at the repository root and the static GitHub Pages site in `docs/`. Commit the latter when updating the site. Site assets are versioned by their contents.
 
-The phone build simplifies the original meshes, compresses textures, limits the render resolution and refreshes the reflected scene less frequently. Both builds use the same simulation, course data, animation and collision tests.
+The camera keeps the running path in focus and softens distant scenery. Reflected light, glow and shadows follow the action. If frame times rise, the renderer lowers its resolution and skips lens effects. The phone build simplifies the original meshes, compresses textures, limits the render resolution and refreshes the reflected scene less frequently. Both builds use the same simulation, course data, animation and collision tests.
 
 - `src/` contains the game, procedural skies, material shaders, character rig, sound, score and controls.
 - `art/` contains geometry, fonts, recordings, material maps, the runner animation and icon.

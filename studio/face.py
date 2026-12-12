@@ -1,4 +1,3 @@
-"""One continuous head surface. Pads and muzzle deform the same loops as the skull."""
 def face(u,v):
  ny=sin(v)
  x=.357*sin(u)*cos(v)
@@ -11,9 +10,9 @@ def face(u,v):
  return V((x,y,z))
 angles=88
 v=[face(i*tau/angles,-1.558+j*3.116/61) for j in range(62) for i in range(angles)]
-# The fractional material index marks the continuous face for the expression shader.
+
 stitch(v,angles,'fffaf2',(0,0,0),.127,.107,(0,0,0))
-# Groomed guard hairs. Each wisp has its own length, lean and direction.
+
 rng=random.Random(8212)
 verts=[];tris=[]
 for j in range(14600):

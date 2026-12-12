@@ -1,4 +1,3 @@
-"""Build a mono sample bank at 24 kHz. Input is a folder containing the original CC0 files."""
 from pathlib import Path
 import numpy as np, scipy.signal as sig, soundfile as sf
 import json,sys,hashlib
@@ -18,7 +17,7 @@ def pack(name,a,dur,fade,attack=.001):
 index={};data=bytearray()
 assert hashlib.sha1((source/'IBM_M2_sound.ogg').read_bytes()).hexdigest()=='3c64c15dd174840d8e4e8b2d5f02a35c6680ec63'
 a=load('IBM_M2_sound.ogg',110)
-# Retain the spring noise and soften the high click, leaving space for the score.
+
 a=.41*a+.74*sig.sosfilt(sig.butter(2,2630,fs=24000,output='sos'),a)
 for i,ms in enumerate([128,313,501,794,1117,1223,1638,1921,2506,3129,3340,3794,220,632,916,1742,3241]):
  start=(ms-14)*24

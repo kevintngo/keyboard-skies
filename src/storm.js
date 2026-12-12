@@ -43,7 +43,7 @@ export function stormfront(scene, spark, uniforms, small) {
   const arcs = new T.Group(),
     rings = []
   scene.add(arcs)
-  // Draw the hot core and the corona in a single batch of camera-facing ribbons.
+
   const geo = new T.BufferGeometry(),
     raw = new Float32Array(6000 * 3),
     ink = new Float32Array(6000 * 4)
@@ -159,7 +159,10 @@ export function stormfront(scene, spark, uniforms, small) {
   let prev = -1,
     dead = null,
     initiated = new Map()
-  return (item, p, t, dt, reduce, region) => {
+  const calm = new Map()
+  const attacks = hazards.filter((h) => h.type === 'strike')
+  return (item, p, t, reduce) => {
+    uniforms.impact.value.set(0, 0, 0, 0)
     count = 0
     ringCount = 0
     fireballsFX.reset()
@@ -175,18 +178,30 @@ export function stormfront(scene, spark, uniforms, small) {
       prev = p.stage
     }
     if (guardian) {
-      const s = p.s - starts[p.stage]
-      const sign = dry ? -1 : 1
+      let charge = 0,
+        recoil = 0,
+        aim = 0
+      if (!reduce && !p.cleared)
+        for (const h of attacks) {
+          if (h.i !== p.stage) continue
+          const m = h.s - p.s - 1.15
+          if (m > 4.9 || m < -4.4) continue
+          const windup = Math.exp(-((m - 1.4) ** 2) * 0.62)
+          const snap = Math.exp(-((m + 0.56) ** 2) * 1.38)
+          charge += windup
+          recoil += snap
+          aim += (snap + 0.71 * windup) * h.cx * 0.073
+        }
       const x = sin(t * 0.93) * 1.77,
-        y = 3.3 + 0.41 * sin(t * 2.37),
-        z = -p.s - 12.7 - 0.9 * cos(t * 1.56)
+        y = 3.22 + 0.349 * sin(t * 2.37) + charge * 0.31 - recoil * 0.424,
+        z = -p.s - 12.7 - 0.9 * cos(t * 1.56) + recoil * 1.99 - charge * 0.66
       const size = dry ? 1.91 : 1.84
-      const yaw = 0.215 * sin(t * 0.76)
+      const yaw = 0.184 * sin(t * 0.76) + aim - x * 0.055
       if (!p.cleared) {
         if (dry) {
           item('Owl', x, y, z, size, yaw, 0.093 * sin(t * 2.9), 0.18)
           for (let k of [-1, 1]) {
-            const flap = 0.42 * sin(t * 4.76) + 0.04
+            const flap = 0.39 * sin(t * 4.76) + 0.04 + 0.44 * charge - 0.26 * recoil
             item(
               'Wing',
               x + k * size * 0.814,
@@ -202,7 +217,7 @@ export function stormfront(scene, spark, uniforms, small) {
             spark(1, x + 0.86 * k, y + 0.29, z + 1.63, 1.91, 0xff7316, 0.74)
           }
         } else {
-          item('Wyrm', x, y, z, size, yaw, 0.11 * sin(t * 2.3), 0.193)
+          item('Wyrm', x, y, z, size, yaw, 0.11 * sin(t * 2.3), 0.193 + 0.131 * recoil - 0.14 * charge)
           for (let j = 0; j < 21; j++) {
             const a = j * 0.324,
               ss = 1 - 0.031 * j
@@ -221,11 +236,15 @@ export function stormfront(scene, spark, uniforms, small) {
           }
           for (let k of [-1, 1]) spark(1, x + 0.93 * k, y + 0.15, z + 1.49, 1.71, 0x18baff, 0.89)
         }
-        for (const h of hazards) {
-          if (h.type !== 'strike' || h.i !== p.stage) continue
+        for (const h of attacks) {
+          if (h.i !== p.stage) continue
           const d = h.s - p.s
           if (d < -6 || d > 13) continue
-          const a = v(x, y - 0.33, z + 1),
+          const a = v(
+              x + sin(yaw) * (dry ? 1.72 : 2.49),
+              y - (dry ? 0.31 : 1.02),
+              z + (dry ? 1.76 : 2.41),
+            ),
             b = v(h.cx, 0.176, -h.s)
           const hot = dry ? 0xff5b0a : 0x48cfff
           if (d > 1.15) {
@@ -235,17 +254,53 @@ export function stormfront(scene, spark, uniforms, small) {
               const k = j * 0.349
               spark(1, b.x + 1.03 * cos(k), 0.131, b.z + 0.55 * sin(k), 0.51, 0xff3815, 0.841)
             }
-            spark(1, a.x, a.y, a.z, clamp(6 - d, 0, 4), hot, 0.76)
+            const intensity = clamp((6 - d) * 0.232, 0, 1)
+            spark(1, a.x, a.y, a.z, intensity * 4.2, hot, 0.88)
+            if (!reduce && intensity > 0) {
+              spark(0, a.x, a.y, a.z, intensity * 0.75, 0xfffce3, 0.99)
+              for (let j = 0; j < 22; j++) {
+                const u = (t * 1.82 + noise(j)) % 1
+                const r = (1 - u) * 1.8
+                const angle = j * 2.4 + u * 1.25
+                spark(
+                  0,
+                  a.x + r * cos(angle),
+                  a.y + r * sin(angle),
+                  a.z + 0.36 * r,
+                  0.14,
+                  hot,
+                  intensity * u,
+                )
+              }
+            }
           } else {
-            if (!initiated.has(h.s)) initiated.set(h.s, t)
-            const age = t - initiated.get(h.s)
-            if (!reduce && d > -0.65) {
+            if (!initiated.has(h.s))
+              initiated.set(h.s, { time: t - clamp((1.15 - d) / Math.max(2, p.vs), 0, 0.46), x: h.cx })
+            const age = t - initiated.get(h.s).time
+            if (!reduce && age >= 0 && age < 0.69) {
+              const energy = Math.exp(-age * 5.8)
+              const radius = 3.85 * (1 - Math.exp(-age * 6.1))
+              uniforms.impact.value.set(b.x, b.z, energy, +dry)
+              halo(b.x, 0.115, b.z, radius, hot, energy * 0.96)
+              if (age < 0.32) {
+                for (let j = 0; j < 5; j++) {
+                  const angle = j * 1.257 + h.s
+                  const end = v(
+                    b.x + cos(angle) * radius,
+                    0.116 + noise(j + h.s) * 0.36,
+                    b.z + sin(angle) * radius,
+                  )
+                  bolt(b, end, t, j + h.s, dry ? fire : frost, 0.014 + 0.018 * energy, true)
+                }
+              }
+            }
+            if (!reduce && d > -0.65 && age < 0.355) {
               bolt(a, b, t, h.s, dry ? fire : frost, 0.094)
               spark(1, b.x, 0.74, b.z, 3.427, hot, 0.89)
               flash = Math.max(flash, 0.26 * Math.exp(-age * 12))
             }
             halo(b.x, 0.075, b.z, 1.014, hot, 0.91)
-            if (!reduce) blast(b.x, 0.48, b.z, age * 1.46, 1.62, dry)
+            if (!reduce) blast(b.x, 0.48, b.z, age * 1.6, 1.76, dry)
             else spark(1, b.x, 0.45, b.z, 1.92, hot, 0.91)
           }
         }
@@ -270,7 +325,11 @@ export function stormfront(scene, spark, uniforms, small) {
           const z = -p.s + 3 - noise(j - 364) * 13
           const x = noise(j + 14) * 6 - 3
           const cycle = (t * 1.63 + noise(j)) % 1
-          if (cycle < 0.117) spark(0, x, 0.066 + cycle * 0.83, z, 0.05, 0xb5edff, 0.84)
+          if (cycle < 0.182) {
+            const arc = cycle * (3.4 - 17.52 * cycle)
+            spark(0, x - cycle * 0.7, 0.061 + arc, z, 0.043, 0xb5edff, 0.94)
+            spark(0, x + cycle * 0.47, 0.054 + 0.76 * arc, z + cycle * 0.34, 0.037, 0xe6faff, 0.84)
+          }
         }
       }
     }
@@ -278,5 +337,6 @@ export function stormfront(scene, spark, uniforms, small) {
     geo.setDrawRange(0, count)
     mesh.visible = !!count
     pos.needsUpdate = rgba.needsUpdate = true
+    return guardian && !reduce ? initiated : calm
   }
 }

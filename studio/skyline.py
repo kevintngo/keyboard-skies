@@ -1,7 +1,6 @@
-"""Modular scenery for the three courses. Runs from model.py before mesh export."""
 random.seed(281)
 def shard(p,w,h,c,n=7,snow=False):
- # Weathered facets, cut from a shared ridge line to avoid smooth-looking cones.
+
  x,y,z=p
  planes=[(random.uniform(.7,1.17)*w,random.uniform(.0,.19)*h) for j in range(n)]
  topx=x+w*random.uniform(-.52,.52)

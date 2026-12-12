@@ -112,7 +112,7 @@ const choices = [
   ['trail', 'Trail', 'Rose', 'Mint', 'Orchid', [1, 4, 9]],
   ['aura', 'Aura', 'Honey', 'Lagoon', 'Amethyst', [3, 7, 12]],
 ]
-const offer = (key, title, n, cost, detail) =>
+const offer = (key, title, cost, detail) =>
   `<button class="offer" data-id="${key}" ${cost === null || cost > u.wins ? 'disabled' : ''}><span>${title}<small>${detail}</small></span><span>${cost === null ? 'Fully upgraded' : cost + (cost === 1 ? ' win' : ' wins')}</span></button>`
 const button = (id, label, style = '') => `<button data-id="${id}" class="${style}">${label}</button>`
 function show(where, focus = '') {
@@ -143,7 +143,6 @@ function show(where, focus = '') {
       html += offer(
         key,
         label + (j > 0 ? ' · ' + opts[j - 1] : ''),
-        j,
         j === 3 ? null : opts[3][j],
         j === 3 ? 'Highest tier' : opts[j] + ' · +' + gain(test) + ' per step',
       )

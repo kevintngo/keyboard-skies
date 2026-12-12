@@ -59,7 +59,7 @@ export function game(u, notify = () => {}) {
     started = false,
     trail = 0
   let recording = []
-  // Positions are recorded at 16 Hz in hundredths of a key, independently of frame rate.
+
   function sample() {
     if (!started || runTime > 120 || p.loss) return
     if (recording.length / 3 <= runTime * 16)
@@ -142,7 +142,6 @@ export function game(u, notify = () => {}) {
     if (now !== old) notify('level', now)
   }
   function plant(dist, speed, key, impact = false) {
-    // Stride length grows with pace. The same phase drives the knees and the sound.
     if (!speed && !impact) return
     p.phaseLen = 0.48 + 0.106 * speed
     let was = Math.floor(p.strides)
@@ -242,7 +241,6 @@ export function game(u, notify = () => {}) {
       const c = p.crash
       const a = (c.age += dt)
       if (c.drop) {
-        // A short slow-motion hang at the lip, then free fall.
         p.y = c.y - Math.min(1.64, c.speed * 0.19) * a - 6.5 * a * a
         p.x =
           c.x +
@@ -306,7 +304,7 @@ export function game(u, notify = () => {}) {
         p.openS = p.openX = null
       }
       const gap = ahead(p)
-      // A slower runner can still clear a double row with a deliberate jump.
+
       if (gap && gap.lip - p.s < 1.52 && p.vs > 0) p.carry = clamp((gap.end - p.s + 0.21) / 0.7, 0, 5.3)
       p.vy = 8.14
       p.ground = false
@@ -334,7 +332,6 @@ export function game(u, notify = () => {}) {
       p.y < 0.001 &&
       terrain[Math.round(p.s)]?.skip
     ) {
-      // Allow the front of the boot to catch the leading edge of a landing.
       const landing = at(p.x, p.s + 0.235)
       if (landing) {
         p.s = landing.s - 0.491
@@ -445,11 +442,9 @@ export function game(u, notify = () => {}) {
           p.struck !== h.s
         ) {
           p.struck = h.s
-          notify('strike')
+          notify('strike', h.cx - p.x)
         }
       }
-    }
-    if (p.stage % 5 === 4 && started) {
       p.chase = Math.max(0, (runTime - 2.4) * (2.52 + p.stage * 0.134))
       if (p.chase > 0 && p.chase >= rels + 0.1) lose('The storm caught up')
     }

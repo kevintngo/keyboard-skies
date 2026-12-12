@@ -1,5 +1,5 @@
-// All texture coordinates use local space on articulated pieces and world space on strata.
 export const library = `
+uniform sampler2D scales,gilt,plumage,marble,bark;
 uniform vec4 expression;
 uniform float wind;
 uniform sampler2D cliff_side_Diffuse,cliff_side_nor_gl,mossy_rock_Diffuse,mossy_rock_nor_gl;
@@ -58,6 +58,69 @@ vec3 muzzle(vec3 col,vec3 pos,float detail){
 }`
 
 export const materials = `
+ #if defined(DRAGON) || defined(OWL) || defined(CRAFT)
+   vec3 axis=pow(abs(normalize(localN)),vec3(6.));
+   axis/=max(.001,axis.x+axis.y+axis.z);
+   vec3 coord=vec3(local.xy,-local.z);
+   float warmth=base.r-base.b;
+   bool metal=warmth>.105 && base.g>.17 && base.r>base.g*1.08;
+   float scaleMask=0.;
+   float feather=0.;
+   vec3 pattern=triSample(gilt,coord*.54,axis);
+   #ifdef DRAGON
+    scaleMask=step(.186,base.g)*step(.14,base.b-base.r)*(1.-step(.94,shine));
+    vec3 skin=triSample(scales,coord*vec3(.42,.41,.45),axis);
+    pattern=mix(pattern,skin,scaleMask);
+   #endif
+   #ifdef OWL
+    feather=(1.-step(.42,shine))*step(.2,base.r);
+    vec3 quill=triSample(plumage,coord*.493,axis);
+    pattern=mix(pattern,quill,feather);
+   #endif
+   #ifdef CRAFT
+    vec3 slab=triSample(marble,coord*.47,axis);
+    vec3 grainWood=triSample(bark,coord*vec3(.71,.22,.71),axis);
+    if (!metal)pattern=mix(grainWood,slab,smoothstep(.28,.55,base.b));
+   #endif
+   float rough=dot(pattern,vec3(.27,.6,.13));
+   vec3 dx=dFdx(P),dy=dFdy(P);
+   vec3 aa=cross(dy,N),bb=cross(N,dx);
+   float det=dot(dx,aa);
+   vec3 slope=(dFdx(rough)*aa+dFdy(rough)*bb)*sign(det);
+   vec3 M=normalize(max(abs(det),.000001)*N-(.026+.009*scaleMask)*slope);
+   vec3 env=reflect(-V,M);
+   float direct=max(dot(M,L),0.);
+   float gleam=pow(max(0.,dot(M,H)),48.);
+   float polish=smoothstep(.46,.89,env.y);
+   float etch=smoothstep(.35,.86,rough);
+   if(shine<.952){
+    if(scaleMask>.5){
+      vec3 peacock=vec3(.11,.57,.78)+vec3(.195,.34,.223)*pow(f,1.4);
+      vec3 blue=mix(base,pattern,.62)*(.58+rough*1.6);
+      vec3 iridescence=peacock*(.065+.38*polish+pow(f,2.)*.52);
+      col=blue*(.82+.26*M.y+direct*sun*.94)+iridescence*(.34+rough*1.24);
+      col+=vec3(.24,.897,1.)*(smoothstep(.411,.733,rough)*.61+.53*gleam);
+      N=M;
+    }else if(feather>.5){
+      col=col*(.54+1.47*rough)+sun*(direct*.081+gleam*.52)*pattern;
+      col+=pattern*(.115+.21*rim);
+    }else if(metal){
+      vec3 bronze=mix(base,pattern,.385);
+      float band=pow(max(0.,1.-abs(env.y-.39)),12.);
+      col=bronze*(.4+.29*M.y+.31*polish+direct*.73+.42*etch)*(.53+.61*etch);
+      col+=sun*vec3(1.,.85,.52)*(.16*rim+gleam*.83+band*.43)*(.4+etch);
+      col+=vec3(.16,.046,.012);
+      N=M;
+    }
+    #ifdef CRAFT
+    else{
+      float stone=smoothstep(.28,.55,base.b);
+      col*=mix(.74+rough*.937,.195+1.03*rough,stone);
+      col+=stone*(.34*sun*gleam+.081*polish)+.048*direct;
+    }
+    #endif
+   }
+ #endif
  #ifdef ROCK
   vec3 weights=pow(abs(N),vec3(4.));weights/=max(.01,weights.x+weights.y+weights.z);
   vec3 p=P*vec3(.21,.18,.21);

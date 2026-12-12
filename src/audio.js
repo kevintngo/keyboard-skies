@@ -1,5 +1,3 @@
-// Letters on the wind, a score in six. Rows are bass, four harmony voices,
-// then the six places in the melody. A zero leaves the previous note ringing.
 const score = [
   [38, 57, 62, 66, 73, 78, 0, 76, 74, 0, 69],
   [45, 57, 61, 64, 71, 73, 0, 0, 0, 71, 73],
@@ -26,7 +24,9 @@ export function sound(u) {
     fx,
     ensemble,
     weather,
-    noise,
+    encounter = -1,
+    lastStrike = 0,
+    sounds = {},
     raining = false,
     bank = {},
     next = 0,
@@ -81,22 +81,39 @@ export function sound(u) {
     space.buffer = impulse
     wet.gain.value = 0.235
     ensemble.connect(space).connect(wet).connect(master)
-    noise = ctx.createBuffer(1, 48000, 24000)
-    const rain = noise.getChannelData(0)
-    for (let i = 0; i < rain.length; i++) rain[i] = Math.random() * 2 - 1
-    const bed = ctx.createBufferSource(),
-      mist = ctx.createBiquadFilter()
     weather = ctx.createGain()
     weather.gain.value = 0
-    bed.buffer = noise
-    bed.loop = true
-    mist.type = 'bandpass'
-    mist.frequency.value = 2300
-    mist.Q.value = 0.37
-    bed.connect(mist).connect(weather).connect(fx)
-    bed.start()
+    weather.connect(fx)
+    for (const [name, [start, end]] of Object.entries(ART.foley)) {
+      ctx
+        .decodeAudioData(ART.pcm.slice(start, end).buffer)
+        .then((buffer) => {
+          sounds[name] = buffer
+          if (name === 'rain') {
+            const bed = ctx.createBufferSource()
+            bed.buffer = buffer
+            bed.loop = true
+            bed.connect(weather)
+            bed.start()
+          }
+        })
+        .catch(() => {})
+    }
     last = ctx.currentTime
     volume()
+  }
+  function effect(name, level, rate = 1, delay = 0, pan = 0) {
+    const buffer = sounds[name]
+    if (!buffer || !u.effects || !u.sound) return
+    const voice = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      balance = ctx.createStereoPanner()
+    voice.buffer = buffer
+    voice.playbackRate.value = rate
+    gain.gain.value = level
+    balance.pan.value = pan
+    voice.connect(gain).connect(balance).connect(fx)
+    voice.start(ctx.currentTime + delay)
   }
   function volume() {
     if (!ctx) return
@@ -168,13 +185,22 @@ export function sound(u) {
       play('wood', b[k === 0 ? 0 : k === 3 ? 1 : 2] + (k === 0 ? 12 : 0), time, 0.027, 0.03, 0.23)
     beat++
   }
-  // Schedule notes on the audio clock. Only texture and tempo follow the player's pace.
+
   function update(p, frozen) {
     if (!ctx) return
     const storm = p.stage === 9 && !frozen
     if (storm !== raining) {
-      weather.gain.setTargetAtTime(storm ? 0.047 : 0, ctx.currentTime, 0.141)
+      weather.gain.setTargetAtTime(storm ? 0.124 : 0, ctx.currentTime, 0.141)
       raining = storm
+    }
+    if (p.fresh) encounter = -1
+    else if (!p.belt && !frozen && !p.loss && encounter !== p.stage && sounds.roar && sounds.owl) {
+      encounter = p.stage
+      if (encounter === 4) {
+        effect('owl', 0.31)
+        effect('wings', 0.216, 0.88, 0.22, -0.29)
+      } else if (encounter === 9 || encounter === 14) effect('roar', 0.32, encounter === 14 ? 0.84 : 1)
+      else if (encounter === 6 || encounter === 7) effect('clock', 0.17, 0.86)
     }
     if (paused !== !!frozen || dead !== !!p.loss) {
       paused = !!frozen
@@ -230,19 +256,19 @@ export function sound(u) {
   function event(name, n, key) {
     if (!ctx || !u.sound) return
     const t = ctx.currentTime
-    if (name === 'strike' || name === 'defeat') {
-      const boom = name === 'defeat',
-        node = ctx.createBufferSource(),
-        cut = ctx.createBiquadFilter(),
-        amp = ctx.createGain()
-      node.buffer = noise
-      cut.frequency.setValueAtTime(boom ? 5200 : 3900, t)
-      cut.frequency.exponentialRampToValueAtTime(79, t + (boom ? 0.96 : 0.34))
-      amp.gain.setValueAtTime(boom ? 0.29 : 0.122, t)
-      amp.gain.exponentialRampToValueAtTime(0.0001, t + (boom ? 1.93 : 0.78))
-      node.connect(cut).connect(amp).connect(fx)
-      node.start()
-      if (boom) chime([440, 659.25, 880, 1108.72], 0.034)
+    if (name === 'strike') {
+      const fire = u.stage === 4
+      const pitch = 0.91 + Math.random() * 0.18
+      const pan = Math.max(-0.58, Math.min(0.58, (n || 0) * 0.18))
+      effect(fire ? 'burst' : 'lightning', t - lastStrike < 1.25 ? 0.28 : 0.404, pitch, 0, pan)
+      effect(fire ? 'wings' : 'sizzle', 0.194, pitch, 0.019, -pan)
+      effect('shards', 0.24, 1.13 * pitch, 0.056, pan)
+      lastStrike = t
+    }
+    if (name === 'defeat') {
+      effect('burst', 0.48, 0.84)
+      if (u.stage !== 4) effect('ice', 0.403, 1, 0.028)
+      chime([440, 659.25, 880, 1108.72], 0.034)
     }
     if (name === 'foot') tick(false, n)
     if (name === 'land' || name === 'thud') tick(true, key)

@@ -1,4 +1,3 @@
-"""Suspended rock outcrops. Offset fractured strata and grow trailing plants on the shelves."""
 def floating():
  R=random.Random(1579)
  group('Islet',display=(16,0,0))

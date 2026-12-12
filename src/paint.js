@@ -117,7 +117,7 @@ export function paint(uniforms, keys = false, mode = '') {
     vertexShader: `
  attribute vec4 paint;
  uniform float wind;
- varying vec3 n,P,local;
+ varying vec3 n,P,local,localN;
  varying vec4 dye;
  #ifdef CAP
  attribute vec4 glaze,walls;
@@ -125,10 +125,10 @@ export function paint(uniforms, keys = false, mode = '') {
  varying vec3 label; varying vec4 wallTop; varying float keyHeight;
  #endif
  void main(){
-  local=position;vec4 p=vec4(position,1.);vec3 norm=normal;
+  localN=normal; local=position;vec4 p=vec4(position,1.);vec3 norm=normal;
   #ifdef CAP
    if(code.y>1.5){
-    // The long bar keeps the same shoulder radius and wall thickness as a single key.
+
     p.x=(position.x+sign(position.x)*(code.y-1.)*.5*smoothstep(0.,.236,abs(position.x)))/code.y;
     local.x=p.x;
     float top=smoothstep(-.27,-.005,position.y);
@@ -154,9 +154,9 @@ export function paint(uniforms, keys = false, mode = '') {
   gl_Position=projectionMatrix*viewMatrix*w;
  }`,
     fragmentShader: `
- varying vec3 n,P,local;varying vec4 dye;
+ varying vec3 n,P,local,localN;varying vec4 dye;
  uniform vec3 mist,ambient,sun;
- uniform vec3 paw,storm;uniform float mirrorPass;
+ uniform vec4 impact;uniform vec3 paw,storm;uniform float mirrorPass;
  uniform sampler2D shadowTex;
  uniform mat4 shadowMat;
  #ifdef CAP
@@ -188,6 +188,11 @@ export function paint(uniforms, keys = false, mode = '') {
    float y=local.y;
    float up=smoothstep(.44,.865,N.y);
    float face=smoothstep(-.47,.014,y-.087*label.z);
+   #ifdef FRAGMENT_KEY
+    float fault=local.x+.24*local.z+.082*sin(18.*local.z+7.*y)+.036*sin(54.*local.z-27.*y);
+    if(fault*wallTop.x<0.)discard;
+    up=smoothstep(.44,.865,localN.y);
+   #endif
    vec2 st=vec2(local.x*label.y,local.z);
    vec2 field=st+vec2(local.y*.62,local.y*.37);
    float fine=(grain(floor(field*277.))-.5);
@@ -196,9 +201,12 @@ export function paint(uniforms, keys = false, mode = '') {
    vec3 nf=normalize(N+vec3(tooth,0.,fine)*.041*fade);
    vec3 R=reflect(-V,nf);
    float edge=smoothstep(.258,.365,length(max(abs(local.xz)-.206,vec2(0.)))+.206);
-   // Local horizon angles to all four neighbours. The shadows move with each switch.
+
    vec4 clearances=vec4(.5*label.y+st.x,.5*label.y-st.x,.5+st.y,.5-st.y)+.072;
    vec4 h=(wallTop-P.y+keyHeight+.052-.183*label.z)/clearances;
+   #ifdef FRAGMENT_KEY
+    h=vec4(-1.);
+   #endif
    vec4 occ=smoothstep(vec4(-.08),vec4(1.43),h);
    vec4 toward=max(vec4(-N.x,N.x,-N.z,N.z),vec4(0.));
    float occlusion=clamp(dot(occ,vec4(.125)+.62*toward),0.,1.);
@@ -206,7 +214,7 @@ export function paint(uniforms, keys = false, mode = '') {
    float ao=mix(.41,1.,face)*(1.-.4*occlusion);
    float keyLight=max(dot(nf,L),0.);
    float skyLight=clamp(.5+.5*nf.y,0.,1.);
-   // Satin PBT, coarse surface grain and a broad reflected window on the rolled rim.
+
    vec3 bounce=mix(vec3(.156,.133,.107),vec3(.079,.068,.038),up);
    vec3 indirect=vec3(.251,.287,.333)+skyLight*vec3(.321,.327,.335);
    col=(base*(indirect+keyLight*vec3(.343,.32,.265)*direct)+bounce*.32)*ambient;
@@ -258,7 +266,6 @@ export function paint(uniforms, keys = false, mode = '') {
     col=mix(col,ink,glyph);
    }
 
-
   #else
    vec3 diffuse=vec3(.632,.583,.698)+vec3(.23,.258,.21)*N.y;
    diffuse+=sun*(.53*max(0.,nl)+.16);
@@ -285,7 +292,7 @@ export function paint(uniforms, keys = false, mode = '') {
    #endif
   #endif
   #ifdef PIP
-    // Soft bands of light over a diffuse velvet base. All grain follows the joints.
+
     float l=dot(N,normalize(vec3(-.44,.91,.37)));
     float soft=.21*smoothstep(-.42,-.28,l)+.19*smoothstep(.205,.285,l)+.12*smoothstep(.72,.84,l);
     vec3 toon=base*(vec3(.52,.503,.557)+soft)+sun*.028;
@@ -327,7 +334,8 @@ export function paint(uniforms, keys = false, mode = '') {
       col+=.085*(grain(floor((P.xy+P.z*.72)*9.4))-.5);
     }else{
      vec3 surface=texture2D(cliff_side_Diffuse,(P.xy+.53*P.z)*.36).rgb;
-     col*=.86+.27*surface;
+     vec3 vein=texture2D(marble,(local.xy+local.z*.69)*.61).rgb;
+     col*=mix(.65+.79*surface,.14+vein*1.05,step(.52,base.b));
     }
     #endif
     #ifdef CANOPY
@@ -335,8 +343,8 @@ export function paint(uniforms, keys = false, mode = '') {
      float canopyLight=smoothstep(.14,1.12,local.y+.24*sin(6.*local.x-2.9*local.y));
      if(base.r>base.g*1.22 && base.g<.28){
        vec2 uv=vec2(local.x+local.z*.42,local.y)*vec2(11.,1.4);
-       vec3 bark=texture2D(cliff_side_Diffuse,uv).rgb;
-       col=(base*.77+.54*bark)*(.43+.18*N.y+sun*1.05*max(0.,nl));
+       vec3 wood=texture2D(bark,uv*vec2(.12,.51)).rgb;
+       col=(base*.66+.82*wood)*(.43+.18*N.y+sun*1.05*max(0.,nl));
        col+=.12*sun*pow(f,2.);
      }else{
        float faceLight=smoothstep(-.26,.86,nl);
@@ -359,7 +367,7 @@ export function paint(uniforms, keys = false, mode = '') {
   if(storm.x>0.){
     col=mix(col,col*vec3(.49,.617,.781)+vec3(.021,.027,.058),storm.x);
     #ifdef CAP
-     // Reflect actual moving scenery through a shallow film and a second layer of beads.
+
      vec2 plane=P.xz;
      vec2 rings=plane*2.7;
      vec2 jitter=fract(rings)-.5;
@@ -392,6 +400,20 @@ export function paint(uniforms, keys = false, mode = '') {
       col+=vec3(.092,.105,.148)*storm.x;
     #endif
   }
+  #ifndef FAR
+   vec3 electric=vec3(.19,.71,1.);
+   vec3 heat=vec3(1.,.329,.037);
+   #ifdef FRAGMENT_KEY
+    float ember=(1.-smoothstep(.007,.054,abs(fault)))*abs(wallTop.x);
+    col+=mix(electric,heat,wallTop.z)*(.34+ember*1.92+rim*.48)*exp(-wallTop.y*2.81);
+    col+=.145*face;
+   #endif
+   if(impact.z>.001){
+     vec3 fromHit=vec3(impact.x,.674,impact.y)-P;
+     float intensity=impact.z*(.37+.87*max(0.,dot(N,normalize(fromHit))))/(.67+.52*dot(fromHit,fromHit));
+     col+=mix(electric,heat,impact.w)*intensity*2.75;
+   }
+  #endif
   col+=storm.y*vec3(.19,.327,.46)*max(N.y,.11);
   col+=(grain(floor(gl_FragCoord.xy*.77))-.5)*.029;
   gl_FragColor=vec4(col,1.);

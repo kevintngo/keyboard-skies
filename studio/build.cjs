@@ -20,7 +20,21 @@ async function build() {
   }
   const compressed = (name, blob) => asset(name + '.bin', zlib.gzipSync(blob, { level: 9 }))
   const mesh = fs.readFileSync('art/workshop.bin')
-  const audio = fs.readFileSync('art/orchestra.pcm')
+  const music = fs.readFileSync('art/orchestra.pcm')
+  const clips = [music],
+    foley = {}
+  let offset = music.length
+  for (const file of fs
+    .readdirSync('art/foley')
+    .filter((f) => f.endsWith('.mp3'))
+    .sort()) {
+    const bytes = fs.readFileSync('art/foley/' + file)
+    foley[file.slice(0, -4)] = [offset, offset + bytes.length]
+    offset += bytes.length
+    clips.push(bytes)
+  }
+  const audio = Buffer.concat(clips, offset + (offset % 2))
+  const logo = await sharp('art/logo.png').resize(1280).webp({ quality: 91 }).toBuffer()
   const bank = JSON.parse(read('art/orchestra.json'))
   const mobile = { maps: {}, mesh: compressed('pocket', await compact(mesh)) }
   const web = {
@@ -30,8 +44,15 @@ async function build() {
     mobile,
     pcm: compressed('orchestra', audio),
     bank,
+    foley,
   }
-  const offline = { maps: {}, mesh: mesh.toString('base64'), pcm: audio.toString('base64'), bank }
+  const offline = {
+    maps: {},
+    mesh: mesh.toString('base64'),
+    pcm: audio.toString('base64'),
+    bank,
+    foley,
+  }
   for (const file of fs.readdirSync('art/surfaces').filter((f) => f.endsWith('.jpg'))) {
     const name = file.slice(0, -4)
     const tex = sharp('art/surfaces/' + file)
@@ -55,15 +76,13 @@ async function build() {
     'Three-license.txt',
     'fraunces-license.txt',
     'dm-sans-license.txt',
-    'node_modules/fflate/LICENSE',
+    'fflate-license.txt',
     'Sources.md',
   ]
     .map(read)
     .join('\n')
-  const html = read('src/shell.html').replace(
-    '</head>',
-    () => '<!--\n' + license.replaceAll('--', '—') + '\n-->\n</head>',
-  )
+  const html = read('src/shell.html')
+  const notices = asset('credits.txt', license)
   const game = (assets) =>
     'const ART=' + JSON.stringify(assets) + ';\n' + script.replaceAll('</script', '<\\/script')
   const styles = read('src/game.css')
@@ -76,8 +95,10 @@ async function build() {
   out(
     'index.html',
     html
-      .replace('/*styles*/', () => css)
-      .replace('<script>/*game*/</script>', '<script src="' + code + '"></script>'),
+      .replace('%logo%', asset('logo.webp', logo))
+      .replace('</head>', '<link rel="license" href="' + notices + '"></head>')
+      .replace('%styles%', () => css)
+      .replace('<script>%game%</script>', '<script src="' + code + '"></script>'),
   )
   out('.nojekyll', '')
   out('favicon.svg', read('art/icon.svg'))
@@ -91,8 +112,16 @@ async function build() {
     .replaceAll('%sans%', inline('art/dm-sans.woff2', 'font/woff2'))
     .replaceAll('%serif%', inline('art/fraunces.woff2', 'font/woff2'))
   const local = html
-    .replace('/*styles*/', () => compactStyles)
-    .replace('/*game*/', () => game(offline))
+    .replace('%logo%', 'data:image/webp;base64,' + logo.toString('base64'))
+    .replace(
+      '</body>',
+      () =>
+        '<template id="credits">' +
+        license.replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
+        '</template></body>',
+    )
+    .replace('%styles%', () => compactStyles)
+    .replace('%game%', () => game(offline))
     .replace('./favicon.svg', inline('art/icon.svg', 'image/svg+xml'))
     .replace(/<link [^>]+href="\.\/icon-.*?>/g, '')
   fs.writeFileSync('index.html', local)

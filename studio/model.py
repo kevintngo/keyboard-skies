@@ -1,14 +1,13 @@
-"""Blender scene and web mesh exporter. Coordinates in the design are right, up, back."""
-import bpy, bmesh, math, random, struct, os, json
-from mathutils import Vector as V, Euler, Matrix
+import bpy, bmesh, math, random, struct, os
+from mathutils import Vector as V, Euler
 from math import sin, cos, pi, tau
 random.seed(82917)
 base=os.path.dirname(os.path.abspath(__file__))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-pink='ff828b'; blush='ffbba5'; red='e73337'; cream='fff4d4'; white='fffaf0'
+red='e73337'; cream='fff4d4'; white='fffaf0'
 dark='36223a'; gold='f6ab3c'; brass='b55926'; teal='16716b'; blue='15446c'
-leather='9e4321'; trim='ffc469'; cocoa='6f3140'; mint='68d9b5'
+leather='9e4321'; trim='ffc469'; cocoa='6f3140'
 def vec(p):return V((p[0],-p[2],p[1]))
 def web(v):return (v.x,v.z,-v.y)
 def rgb(c):return list(bytes.fromhex(c))
@@ -78,7 +77,7 @@ def bevel(p,s,c,w,r=(0,0,0),shine=0,ao=.12):
  bm.to_mesh(data);bm.free();ob=mesh(data,p,c,r,shine,ao)
  return ob
 exec(compile(open(os.path.join(base,'switch.py')).read(),'switch.py','exec'))
-# Pip, the post rabbit. Each group is an articulated rigid part.
+
 group('Coat',(0,.39,0))
 ball((0,.438,0),(.206,.254,.16),blue)
 lathe((0,.33,0),[(0,.18),(.012,.221),(.032,.218),(.116,.18),(.23,.193),(.29,.14)],teal,32,ao=.21)
@@ -89,9 +88,9 @@ for s in [-1,1]:
  tube([(s*.126,.58,-.123),(s*.158,.617,-.005),(s*.141,.578,.134),(s*.103,.445,.178)],.024,leather)
 ball((0,.329,.207),.102,white,n=24)
 for i in range(7):ball((.074*cos(i*tau/7),.33+.072*sin(i*tau/7),.229),.036,cream,n=10)
-# Satchel swings on its own short straps
+
 group('Satchel',(0,.582,.177))
-# satchel and buckles
+
 bevel((0,.498,.197),(.307,.235,.156),leather,.042)
 bevel((0,.499,.228),(.29,.207,.124),'d3752a',.03)
 bevel((0,.549,.276),(.314,.12,.061),'743023',.026)
@@ -107,7 +106,7 @@ for s in [-1,1]:
  for j in range(8):
   ball((s*(.038+j*.0125),.588,.309),(.004,.003,.003),cream,n=6)
  bevel((s*.083,.5,.303),(.012,.088,.014),'8b351c',.005,shine=.22)
-# rolled scarf
+
 group('Collar',(0,.674,0))
 ball((0,.665,.01),(.262,.106,.239),'bc3514',(0,0,.09),n=28)
 ball((0,.704,0),(.271,.088,.239),'f4521b',(0,0,-.09),n=28)
@@ -115,7 +114,7 @@ ring((0,.709,0),.265,.232,.008,'ff8461')
 ball((-.167,.682,.196),(.101,.092,.089),'fd4b22')
 group('Head',(0,.702,0))
 exec(compile(open(os.path.join(base,'face.py')).read(),'face.py','exec'))
-# espresso leather flight band and lacquered blue lenses
+
 ring((0,1.095,-.025),.319,.293,.043,'642735',k=40)
 ring((0,1.118,-.025),.331,.298,.01,'ec9851',.25,k=40)
 for i in range(54):
@@ -170,7 +169,7 @@ for s,n in [(-1,'L'),(1,'R')]:
  for j in range(4):
   bevel((s*.119,.008,.053-.05*j),(.14,.013,.021),'934822',.006)
  ring((s*.119,.131,0),.095,.087,.009,'f19735',k=12,n=6)
-# Sweets, ornamental boundary lamps and the finish line
+
 group('Mint',display=(3,1,0))
 ball((0,0,0),.73,'c7273c',shine=.35,n=32)
 for i in range(8):
@@ -240,7 +239,7 @@ for a,z,c in [(.57,.203,brass),(.498,.26,gold),(.365,.335,'fffdbc')]:
  bevel((0,4.84,z),(a,a,.123),c,.051,(0,0,pi/4),.74 if c!='fffdbc' else 1)
 group('Balloon',display=(-5,3,0))
 profile=[(-.95,.211),(-.72,.339),(-.47,.558),(-.21,.71),(.15,.822),(.42,.81),(.696,.684),(.919,.4),(.986,.13),(1,.014)]
-# sectors of a scalloped two-tone envelope
+
 for j in range(12):
  vs=[];fs=[]
  for i,(y,h) in enumerate(profile):
@@ -290,7 +289,7 @@ for s in [-1,1]:
 exec(compile(open(os.path.join(base,'skyline.py')).read(),'skyline.py','exec'))
 exec(compile(open(os.path.join(base,'guardians.py')).read(),'guardians.py','exec'))
 exec(compile(open(os.path.join(base,'venues.py')).read(),'venues.py','exec'))
-# A compact indexed vertex stream per pivot with paint, baked occlusion and metallic mask.
+
 bpy.context.view_layer.update()
 path=os.path.join(base,'../art/workshop.bin')
 with open(path,'wb') as f:

@@ -5,7 +5,7 @@ export function runner(shapes, material) {
   const root = new T.Group(),
     body = new T.Group(),
     rig = {}
-  // Spin about the body's center of mass when falling, not around the ankles.
+
   const tumble = new T.Group(),
     base = new T.Group()
   root.add(tumble)
@@ -112,8 +112,7 @@ export function runner(shapes, material) {
     if (c) turn = lerp(turn, 0, damp * 0.7)
     sway = lerp(sway, -p.vx * 0.028, damp)
     stride = p.strides ?? stride + (speed * dt) / (0.48 + 0.106 * speed)
-    const beat = stride % 1,
-      angle = (stride - 0.2) * Math.PI
+    const angle = (stride - 0.2) * Math.PI
     const swing = cos(angle),
       pump = sin(angle),
       weight = run * (1 - air)
@@ -215,7 +214,7 @@ export function runner(shapes, material) {
       const thigh = rig['Thigh' + k],
         shin = rig['Shin' + k],
         boot = rig['Boot' + k]
-      // Stance uses a fixed horizontal foot plant. The swing is a lifted return arc.
+
       const length = p.phaseLen || 1.02
       const stance = clamp(0.145 / length, 0.086, 0.244)
       const off = cap((f - stance) / (1 - stance)),

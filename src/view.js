@@ -1,4 +1,6 @@
 import { halls, rooms, lift } from './halls.js'
+import { lens } from './lens.js'
+import { fracture } from './fracture.js'
 import { stormfront } from './storm.js'
 import { mobile } from './load.js'
 import * as T from 'three'
@@ -11,7 +13,7 @@ const $ = (id) => document.getElementById(id)
 const vec = (x, y, z) => new T.Vector3(x, y, z)
 const { sin, cos, PI } = Math
 const ink = (h) => new T.Color('#' + h).convertLinearToSRGB()
-// Keep the silhouette of the Blender profile in distant rows without drawing every edge loop.
+
 function farKey(cap) {
   const g = new T.BufferGeometry(),
     indices = [],
@@ -49,6 +51,7 @@ export async function view() {
   })
   const camera = new T.PerspectiveCamera(51, 1, 0.065, 213),
     scene = new T.Scene()
+  const optics = lens(render, camera, mobile)
   const casts = new T.Scene(),
     lamp = new T.OrthographicCamera(-3.3, 3.3, 3.3, -3.3, 0.1, 16),
     shade = new T.WebGLRenderTarget(256, 256)
@@ -77,6 +80,7 @@ export async function view() {
     ...maps,
     expression: { value: new T.Vector4() },
     storm: { value: new T.Vector3() },
+    impact: { value: new T.Vector4() },
     wind: { value: 0 },
     sun: { value: vec(1, 0.884, 0.703) },
     ambient: { value: vec(1, 1, 1) },
@@ -93,6 +97,11 @@ export async function view() {
     caps = paint(uniforms, true),
     typekey = paint(uniforms, true)
   typekey.defines.TYPEWRITER = 1
+  const fragments = paint(uniforms, true)
+  fragments.defines.FRAGMENT_KEY = 1
+  const dragon = paint(uniforms, false, 'DRAGON'),
+    owl = paint(uniforms, false, 'OWL'),
+    crafted = paint(uniforms, false, 'CRAFT')
   const canopy = paint(uniforms, false, 'CANOPY'),
     rock = paint(uniforms, false, 'ROCK'),
     sweet = paint(uniforms, false, 'CANDY'),
@@ -123,7 +132,48 @@ export async function view() {
     transform = new T.Object3D(),
     palette = {}
   shapes.DistantCap = farKey(shapes.Cap)
+  shapes.Fragment = shapes.DistantCap.clone()
+  shapes.Chip = new T.IcosahedronGeometry(1)
+  const chips = new T.MeshBasicMaterial({ color: 0xffecae })
+  const materials = {
+    Cap: caps,
+    DistantCap: caps,
+    Ivory: caps,
+    Round: typekey,
+    Fragment: fragments,
+    Maple: canopy,
+    Oak: canopy,
+    Blossom: canopy,
+    Evergreen: canopy,
+    Fir: canopy,
+    Islet: rock,
+    Cascade: water,
+    Macaron: cake,
+    Chocolate: sweet,
+    Mint: sweet,
+    Bonbon: sweet,
+    Alps: far,
+    Citadel: far,
+    TeaHouse: far,
+    IcePalace: far,
+    Viaduct: far,
+    Wyrm: dragon,
+    Scale: dragon,
+    Owl: owl,
+    Wing: owl,
+    Rotor: crafted,
+    Spindle: crafted,
+    ClockHall: crafted,
+    CrystalHall: crafted,
+    CocoaHall: crafted,
+    Gate: crafted,
+    Lamp: crafted,
+    Lantern: crafted,
+    Chip: chips,
+  }
   for (let [name, max] of Object.entries({
+    Fragment: 16,
+    Chip: 64,
     Round: 550,
     Ivory: 690,
     CocoaHall: 12,
@@ -162,35 +212,15 @@ export async function view() {
     Viaduct: 10,
   })) {
     const geo = shapes[name]
-    const keycap = ['Cap', 'DistantCap', 'Round', 'Ivory'].includes(name)
+    const keycap = materials[name]?.defines?.CAP
     if (keycap) {
       geo.setAttribute('walls', new T.InstancedBufferAttribute(new Float32Array(max * 4), 4))
       geo.setAttribute('glaze', new T.InstancedBufferAttribute(new Float32Array(max * 4), 4))
       geo.setAttribute('code', new T.InstancedBufferAttribute(new Float32Array(max * 3), 3))
     }
-    const model = new T.InstancedMesh(
-      geo,
-      name === 'Round'
-        ? typekey
-        : keycap
-          ? caps
-          : ['Maple', 'Oak', 'Blossom', 'Evergreen', 'Fir'].includes(name)
-            ? canopy
-            : name === 'Islet'
-              ? rock
-              : name === 'Cascade'
-                ? water
-                : name === 'Macaron'
-                  ? cake
-                  : ['Chocolate', 'Mint', 'Bonbon'].includes(name)
-                    ? sweet
-                    : ['Alps', 'Citadel', 'TeaHouse', 'IcePalace', 'Viaduct'].includes(name)
-                      ? far
-                      : mat,
-      max,
-    )
+    const model = new T.InstancedMesh(geo, materials[name] || mat, max)
     if (!keycap && name !== 'Socket') model.layers.enable(2)
-    if (model.material.defines.FAR) model.layers.enable(1)
+    if (model.material.defines?.FAR) model.layers.enable(1)
     model.frustumCulled = false
     model.count = 0
     batches[name] = model
@@ -211,7 +241,7 @@ export async function view() {
         return
     }
     const b = batches[n]
-    // Decorations on neighbouring courses overlap at a few transitions.
+
     if (b.count >= b.instanceMatrix.count) return
     if (onCourse) y += elevation(-z)
     transform.position.set(x, y, z)
@@ -229,7 +259,7 @@ export async function view() {
   backing.frustumCulled = false
   scene.add(backing)
   batches.Backing = backing
-  // Narrow inset light pipes along the two exposed edges of a missing row.
+
   for (const [name, color] of [
     ['Lip', 0xffba3d],
     ['Ledge', 0xb4fffb],
@@ -286,7 +316,7 @@ export async function view() {
     resized = true
     probeTime = -10
   })
-  function compareRegion(i, less) {
+  function compareRegion(i) {
     const n = Math.floor(i / 5)
     if (n === region) return
     region = n
@@ -294,7 +324,7 @@ export async function view() {
     uniforms.ambient.value = [vec(0.988, 1.01, 0.956), vec(0.89, 0.83, 0.99), vec(0.92, 0.99, 1.08)][n]
     uniforms.sun.value = [vec(1, 0.946, 0.66), vec(1, 0.737, 0.62), vec(0.8, 0.91, 1)][n]
   }
-  function course(p, t) {
+  function course(p, t, strikes) {
     const wall = (key) => {
       if (!key) return -1
       return -0.207 * stroke(t - key.hit)
@@ -321,7 +351,20 @@ export async function view() {
             ? 'DistantCap'
             : 'Cap'
       const attrs = shapes[model].attributes
+      const strike = strikes.get(s)
       for (const k of row.keys) {
+        const broken = strike
+          ? fracture(
+              item,
+              shapes.Fragment.attributes,
+              k,
+              s,
+              strike,
+              t,
+              (palette[k.hex] ||= ink(k.hex)),
+              row.i === 4,
+            )
+          : 0
         let age =
           p.belt > 0 && k.x === 0 && s === Math.round(p.belt % 1) ? (p.belt % 1) * 0.22 : t - k.hit
         const travel = stroke(age)
@@ -335,7 +378,7 @@ export async function view() {
         if (k === p.key && p.ground) pressed = press * 0.64
         const tilt = keyboard || round ? 0 : profile[(s + belt + 8) % 8]
         const x = k.x + (separation && row.split ? Math.sign(k.x - mid) * 0.42 * separation : 0)
-        const b = item(model, x, -press, z, k.width, 0, -swivel, tilt, 1, 1)
+        const b = item(model, x, -press - 0.742 * broken, z, k.width, 0, -swivel, tilt, 1, 1)
         if (model === 'Cap' && !p.belt) {
           const offset = (k.width + 0.98) * 0.5
           attrs.walls.setXYZW(
@@ -397,7 +440,7 @@ export async function view() {
         }
       }
     }
-    for (const key of [shapes.Cap, shapes.DistantCap, shapes.Round, shapes.Ivory]) {
+    for (const key of [shapes.Cap, shapes.DistantCap, shapes.Round, shapes.Ivory, shapes.Fragment]) {
       const attrs = key.attributes
       attrs.glaze.needsUpdate = attrs.code.needsUpdate = attrs.walls.needsUpdate = true
     }
@@ -533,7 +576,7 @@ export async function view() {
     frames = 0
   function draw(p, t, dt, save, reset, rival) {
     resized = false
-    compareRegion(p.stage, save.less)
+    compareRegion(p.stage)
     uniforms.wind.value = save.less ? 0 : t
     for (let b of Object.values(batches)) b.count = 0
     let power = save.less ? 0 : 1
@@ -541,12 +584,14 @@ export async function view() {
     rabbit.root.position.set(p.x, p.y, -p.s)
     const altitude = lift(p.s, t)
     elevation = p.belt ? () => 0 : (s) => lift(s, t) - altitude
+    const strikes = storm(item, p, t, save.less)
+    chips.color.set(p.stage === 4 ? 0xffc85f : 0xaff9ff)
     onCourse = true
-    let pressed = course(p, t)
+    let pressed = course(p, t, strikes)
     onCourse = false
     interiors(item, p, t, stars)
     if (!rooms[p.stage] || p.stage === 11 || p.stage === 13) landscape(p, t)
-    skyline(item, p, t, region, camera.aspect, mobile ? Math.min(0.8, quality) : quality)
+    skyline(item, p, region, camera.aspect, mobile ? Math.min(0.8, quality) : quality)
     rabbit.pose(p, t, dt, pressed)
     ghost.root.visible = !!rival
     if (rival) {
@@ -589,7 +634,6 @@ export async function view() {
         return a * a * (3 - 2 * a)
       }
       if (c.drop) {
-        // Track through a gap from overhead, or swing around the outside edge.
         const q = curve((age + 0.036) / (c.side ? 0.61 : 0.425))
         const rise = zoom * (save.less ? 3.5 : 3.12)
         const aim = p.y + 0.74
@@ -630,7 +674,11 @@ export async function view() {
           }
       }
     }
-    storm(item, p, t, dt, save.less, region)
+    const impact = uniforms.impact.value
+    if (impact.z > 0 && !save.less && !p.crash) {
+      camera.rotation.z += 0.009 * impact.z * sin(t * 54)
+      camera.position.y += 0.064 * impact.z * cos(t * 67)
+    }
     if (save.aura)
       stars(1, p.x, p.y + 0.67, -p.s, 2.67, [0, 0xff9318, 0x44ffe8, 0xca74ff][save.aura], 0.69)
     if (p.chase > 0) {
@@ -675,13 +723,20 @@ export async function view() {
     }
     render.setRenderTarget(shade)
     render.render(casts, lamp)
-    render.setRenderTarget(null)
+    const post = optics.begin(quality)
     render.render(scene, camera)
     render.autoClear = false
     casts.overrideMaterial = null
     render.render(casts, camera)
     render.autoClear = true
     casts.overrideMaterial = shadowMaterial
+    if (post)
+      optics.finish(
+        rabbit.root.position,
+        uniforms.storm.value.x,
+        save.less,
+        region === 0 && !rooms[p.stage],
+      )
     if (dt > 0.001) {
       frames++
       rate += dt

@@ -1,8 +1,6 @@
 import * as T from 'three'
 import { noise, clamp } from './course.js'
 
-// Periodic density at five scales. G stores optical thickness toward the sun.
-// One lookup per integration step keeps the cloud volume affordable on phones.
 function weather() {
   const n = 64,
     field = new Float32Array(n * n * n)
@@ -121,7 +119,7 @@ export function sky(render, scene, camera) {
    vec3 sum=vec3(0.);float trans=1.;
    vec3 eye=origin+vec3(clock*.83,0.,0.);
    float noise=hash(gl_FragCoord.xy);
-   // World-space banks to either side and a second layer well below the path.
+
    for(int i=0;i<34;i++){
     float a=(float(i)+.32*noise);
     float dist=10.+a*(1.26+.079*a);
@@ -161,7 +159,7 @@ export function sky(render, scene, camera) {
  }`,
   })
   offscreen.add(new T.Mesh(new T.PlaneGeometry(2, 2), skyMat))
-  // Blit in display space. The foreground shares the same display-space lighting.
+
   const screen = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -213,8 +211,7 @@ export function sky(render, scene, camera) {
   }
 }
 
-// A succession of floating valleys. All locations are world coordinates, including far peaks.
-export function skyline(item, p, t, region, aspect, quality) {
+export function skyline(item, p, region, aspect, quality) {
   const phone = aspect < 0.94,
     compact = phone || quality < 0.85
   const snow = region === 2
